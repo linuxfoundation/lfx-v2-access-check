@@ -149,7 +149,7 @@ func validateRequestItem(item string) error {
 // ===== GOA Authentication Interface =====
 
 // JWTAuth implements the authorization logic for the JWT security scheme.
-func (s *AccessService) JWTAuth(ctx context.Context, token string, _ *security.JWTScheme) (context.Context, error) {
+func (s *AccessService) JWTAuth(ctx context.Context, token string, scheme *security.JWTScheme) (context.Context, error) {
 	if after, ok := strings.CutPrefix(token, constants.BearerTokenPrefix); ok {
 		token = after
 	}
@@ -161,6 +161,11 @@ func (s *AccessService) JWTAuth(ctx context.Context, token string, _ *security.J
 			return nil, accesssvc.MakeInternalServerError(constants.ErrUnexpectedResponse)
 		}
 		return nil, accesssvc.MakeUnauthorized(constants.ErrInvalidToken)
+	}
+
+	if err := scheme.Validate(strings.Fields(claims.Scope)); err != nil {
+		slog.WarnContext(ctx, "JWT scope validation failed")
+		return nil, accesssvc.MakeForbidden(err)
 	}
 
 	ctx = context.WithValue(ctx, constants.ClaimsContextKey, claims)
@@ -226,6 +231,36 @@ func (s *AccessService) MyGrants(ctx context.Context, p *accesssvc.MyGrantsPaylo
 
 	slog.InfoContext(ctx, "My grants completed", "principal", claims.Principal, "object_type", p.ObjectType, "grants_count", len(grants))
 	return &accesssvc.MyGrantsResult{Grants: grants}, nil
+}
+
+// LookupGrants validates the privileged request and delegates the tuple read to AccessCheckClient.
+func (s *AccessService) LookupGrants(ctx context.Context, p *accesssvc.LookupGrantsPayload) (*accesssvc.LookupGrantsResult, error) {
+	claims, err := validateRequest(ctx, p.Version)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := claims.Validate(ctx); err != nil {
+		return nil, accesssvc.MakeUnauthorized(err)
+	}
+	if strings.HasPrefix(p.User, constants.UserTypePrefix) {
+		return nil, accesssvc.MakeBadRequest(fmt.Errorf("user must not include the %q prefix", constants.UserTypePrefix))
+	}
+	if strings.ContainsAny(p.User, openfgaWhitespace) {
+		return nil, accesssvc.MakeBadRequest(errors.New("user must not contain whitespace"))
+	}
+
+	grants, err := s.client.ReadTuples(ctx, p.User, p.ObjectType)
+	if err != nil {
+		slog.ErrorContext(ctx, "Looking up user grants failed", "error", err, "subject", constants.ReadTuplesSubject, "object_type", p.ObjectType)
+		if errors.Is(err, constants.ErrUnexpectedResponse) {
+			return nil, accesssvc.MakeInternalServerError(constants.ErrUnexpectedResponse)
+		}
+		return nil, accesssvc.MakeServiceUnavailable(constants.ErrReadingTuplesFailed)
+	}
+
+	slog.InfoContext(ctx, "User grants lookup completed", "object_type", p.ObjectType, "grants_count", len(grants))
+	return &accesssvc.LookupGrantsResult{Grants: grants}, nil
 }
 
 // Readyz checks that both messaging and auth dependencies are healthy.

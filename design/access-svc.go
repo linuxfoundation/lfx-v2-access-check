@@ -18,6 +18,7 @@ var _ = API("access-svc", func() {
 // JWTAuth defines the JWT authentication security scheme for the service.
 var JWTAuth = JWTSecurity("jwt", func() {
 	Description("Heimdall authorization")
+	Scope(constants.LookupGrantsScope, "Read direct grants for an arbitrary user")
 })
 
 var _ = Service("access-svc", func() {
@@ -110,6 +111,61 @@ var _ = Service("access-svc", func() {
 			Response(StatusOK)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
+	Method("lookup-grants", func() {
+		Description("Get direct access grants for a specified user")
+		Security(JWTAuth, func() {
+			Scope(constants.LookupGrantsScope)
+		})
+
+		Payload(func() {
+			Token("bearer_token", String, "JWT token from Heimdall")
+			Attribute("version", String, "API version", func() {
+				Enum("1")
+				Example("1")
+			})
+			Attribute("user", String, "User principal to query grants for", func() {
+				MinLength(1)
+				MaxLength(507)
+				Example("auth0|alice")
+			})
+			Attribute("object_type", String, "Object type to query grants for", func() {
+				Pattern(constants.ObjectTypePattern)
+				Example("project")
+			})
+			Required("bearer_token", "version", "user", "object_type")
+		})
+
+		Result(func() {
+			Attribute("grants", ArrayOf(String), "Direct access grants as tuple-strings", func() {
+				Example([]string{"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice"})
+			})
+			Required("grants")
+		})
+
+		Error("BadRequest", ErrorResult, "Bad request")
+		Error("Unauthorized", ErrorResult, "Unauthorized")
+		Error("Forbidden", ErrorResult, "Forbidden")
+		Error("InternalServerError", ErrorResult, "Internal server error", func() { Fault() })
+		Error("ServiceUnavailable", ErrorResult, "Service unavailable", func() {
+			Temporary()
+			Fault()
+		})
+
+		HTTP(func() {
+			GET("/lookup-grants/{user}")
+			Param("version:v")
+			Param("user")
+			Param("object_type")
+			Header("bearer_token:Authorization")
+			Response(StatusOK)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})

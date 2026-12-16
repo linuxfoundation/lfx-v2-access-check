@@ -13,4 +13,7 @@ const (
 
 	// DefaultJWKSCacheTimeout is the default timeout for JWKS caching
 	DefaultJWKSCacheTimeout = 5 * time.Minute
+
+	// LookupGrantsScope authorizes reading direct grants for another principal.
+	LookupGrantsScope = "read:user-grants"
 )

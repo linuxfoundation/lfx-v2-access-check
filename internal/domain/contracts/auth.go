@@ -15,6 +15,7 @@ import (
 type HeimdallClaims struct {
 	Principal string `json:"principal"`
 	Email     string `json:"email,omitempty"`
+	Scope     string `json:"scope,omitempty"`
 }
 
 // Validate provides validation of HeimdallClaims

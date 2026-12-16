@@ -41,7 +41,7 @@ For platform composition, V2 service classes, and cross-service handoffs, use `l
 ## Errors
 
 - Use this repo's existing error helpers in `pkg/constants/errors.go`. Do not introduce a parallel sentinel-error family.
-- Preserve the error set this service emits at the Goa boundary: request validation to 400, JWT validation to 401, unexpected local/upstream response shape to 500, and NATS dependency or request/reply failures to 503. There is no 403 path in this service; the Helm RuleSet authenticates and then uses `allow_all` because authorization decisions are returned as response data. See the full mapping in `docs/access-check-contract.md`.
+- Preserve the error set this service emits at the Goa boundary: request validation to 400, JWT validation to 401, missing privileged scope to 403, unexpected local/upstream response shape to 500, and NATS dependency or request/reply failures to 503. `/lookup-grants/{user}` uses the 403 path and is authorized by an FGA team check; the other business endpoints remain authenticated `allow_all` routes because their authorization decisions are returned as response data. See the full mapping in `docs/access-check-contract.md`.
 - Wrap upstream errors with `fmt.Errorf("...: %w", err)` so `errors.Is` and `errors.Unwrap` keep working.
 - Never return raw upstream NATS error payloads or fga-sync replies to clients. Translate at the service or Goa boundary.
 - This service never returns a partial-success body. Either every request was evaluated (200) or the call fails.
@@ -54,11 +54,12 @@ For platform composition, V2 service classes, and cross-service handoffs, use `l
 
 ## My grants
 
-`GET /my-grants` is not a paginated HTTP list endpoint. It calls
+`GET /my-grants` and `GET /lookup-grants/{user}` are not paginated HTTP list endpoints. They call
 `lfx.access_check.read_tuples` with JSON `{"user":"user:{principal}","object_type":"..."}`.
 fga-sync paginates OpenFGA internally and this service returns the full direct-tuple
-result set as `{"grants":[...]}`. Do not add local pagination parameters unless the
-HTTP contract and fga-sync contract are changed together.
+result set as `{"grants":[...]}`. The lookup endpoint uses the path principal and requires the
+`read:user-grants` scope minted after Heimdall's grant-reader team check. Do not add local
+pagination parameters unless the HTTP contract and fga-sync contract are changed together.
 
 ## Tests
 

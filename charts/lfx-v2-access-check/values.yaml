@@ -57,6 +57,8 @@ app:
   # JWT/Auth configuration
   audience: "lfx-v2-access-check"
   issuer: "heimdall"
+  # grantReadersTeamName is checked by Heimdall before arbitrary-user grant reads.
+  grantReadersTeamName: "access-check-grant-readers"
 
   # Resource limits and requests
   resources:

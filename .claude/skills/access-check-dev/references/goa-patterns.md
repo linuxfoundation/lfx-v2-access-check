@@ -18,6 +18,7 @@ Repo-local Goa specifics. Generic Goa concepts and V2 service-class context live
 | --- | --- | --- |
 | `check-access` | `POST /access-check?v=1` | Bulk access check, body is `requests: []string` |
 | `my-grants` | `GET /my-grants?v=1&object_type=...` | Direct grants for the caller on an object type |
+| `lookup-grants` | `GET /lookup-grants/{user}?v=1&object_type=...` | Direct grants for a specified user; requires `read:user-grants` |
 | `livez` | `GET /livez` | Liveness, plaintext OK |
 | `readyz` | `GET /readyz` | Readiness, plaintext OK, checks NATS and JWKS |
 | `Files(...)` | `GET /_access-check/openapi*` | Self-served OpenAPI specs |
@@ -28,7 +29,7 @@ Repo-local Goa specifics. Generic Goa concepts and V2 service-class context live
 - Bearer token is captured with `Token("bearer_token", ...)` and `Header("bearer_token:Authorization")`. The service validates the Heimdall-issued JWT via `JWTAuth` before reading the principal from `HeimdallClaims`.
 - `requests` uses `MinLength(1)`, so the HTTP transport rejects an empty JSON array before service code can normalize it to an empty result.
 - No ETag or If-Match wiring. This service has no mutable resource state.
-- Error set per method is the standard four: `BadRequest`, `Unauthorized`, `InternalServerError` (Fault), `ServiceUnavailable` (Temporary + Fault). Map status codes in the `HTTP(...)` block.
+- Methods use the standard four errors (`BadRequest`, `Unauthorized`, `InternalServerError` (Fault), `ServiceUnavailable` (Temporary + Fault)). `lookup-grants` additionally exposes `Forbidden` for an authenticated JWT missing `read:user-grants`.
 - Examples in payload/result attributes reuse constants from `pkg/constants` (`ExampleProjectAction`, `ExampleCommitteeAction`) so the OpenAPI examples stay aligned with the contract.
 
 ## Contract source of truth

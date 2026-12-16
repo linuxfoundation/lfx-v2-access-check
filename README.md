@@ -189,6 +189,18 @@ Returns direct grants for the caller by object type, via fga-sync's
 `lfx.access_check.read_tuples` request/reply contract. It does not expand
 inherited access from parent resources.
 
+### Lookup Grants
+
+```
+GET /lookup-grants/auth0%7Calice?v=1&object_type=project
+Authorization: Bearer <M2M_ACCESS_TOKEN>
+```
+
+Returns direct grants for the specified user. Heimdall authorizes the caller
+through membership in the configured grant-reader team, then mints the
+`read:user-grants` scope that the service enforces. This endpoint is intended
+only for explicitly authorized M2M clients and does not expand inherited access.
+
 ### Health Endpoints
 
 - `GET /livez` — Liveness probe (basic service health)

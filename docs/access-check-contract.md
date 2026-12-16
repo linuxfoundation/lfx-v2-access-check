@@ -86,16 +86,44 @@ or digits (for example `project`, `b2b_org`, `v1_meeting`).
 }
 ```
 
+### `GET /lookup-grants/{user}`
+
+```http
+GET /lookup-grants/auth0%7Calice?v=1&object_type=project
+Authorization: Bearer <M2M_ACCESS_TOKEN>
+```
+
+Returns direct OpenFGA tuples for the specified user and object type. It uses the
+same `lfx.access_check.read_tuples` request as `/my-grants`, with the path
+principal converted to `user:{user}` in the NATS payload. The `user:` prefix must
+not be supplied by the caller. Direct grants only are returned; inherited access
+from parent resources is not expanded.
+
+This endpoint is restricted at the gateway. Heimdall authorizes the original
+M2M token's client identity as a `member` of
+`team:access-check-grant-readers` and then mints an internal JWT containing the
+`read:user-grants` scope. The service rejects a valid Heimdall JWT without that
+scope with 403.
+
+```json
+{
+  "grants": [
+    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:auth0|alice"
+  ]
+}
+```
+
 ## Error Mapping
 
 | HTTP status | Cause |
 | --- | --- |
-| 400 Bad Request | Goa request validation failure: malformed JSON, missing required `Authorization` header, missing/unsupported `v`, empty `requests`, or invalid/missing `object_type` for `/my-grants`; or a `requests` entry that does not match the `<type>:<id>#<relation>` rules above |
+| 400 Bad Request | Goa request validation failure: malformed JSON, missing required `Authorization` header, missing/unsupported `v`, empty `requests`, invalid/missing `object_type`, an invalid `lookup-grants` user path value, or a `requests` entry that does not match the `<type>:<id>#<relation>` rules above |
 | 401 Unauthorized | JWT is present but expired, invalid, or fails JWKS validation |
+| 403 Forbidden | A valid Heimdall JWT reaches a scope-protected route without its required scope; this endpoint currently requires `read:user-grants` |
 | 500 Internal Server Error | Unexpected local or upstream response shape: auth claim type mismatch, JSON marshal/unmarshal failure, or malformed access-check reply |
 | 503 Service Unavailable | NATS request/reply failure or timeout, read-tuples backend error, or readiness dependency failure |
 
-The service emits only the four statuses above (per `design/access-svc.go`). There is no 403 path in this service. The Helm RuleSet authenticates callers with Heimdall and uses `allow_all`; permission decisions are returned as `true`/`false` or direct-grant data, not as gateway authorization failures.
+The shared `/access-check` and `/my-grants` routes retain their authenticated `allow_all` behavior because permission decisions are returned as data. `/lookup-grants/{user}` is the scope-protected exception: Heimdall performs an `openfga_check` for the grant-reader services team and the application enforces the resulting scope as defense in depth.
 
 The service never returns a partial-success body; either every request was
 evaluated (200) or the call fails. Individual `false` results are normal
