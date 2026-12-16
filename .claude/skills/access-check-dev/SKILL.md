@@ -57,7 +57,7 @@ For platform composition, V2 service classes, and cross-service handoffs, use `l
 `GET /my-grants` and `GET /lookup-grants/{user}` are not paginated HTTP list endpoints. They call
 `lfx.access_check.read_tuples` with JSON `{"user":"user:{principal}","object_type":"..."}`.
 fga-sync paginates OpenFGA internally and this service returns the full direct-tuple
-result set as `{"grants":[...]}`. The lookup endpoint uses the path principal and requires the
+result set as `{"grants":[...]}`. The lookup endpoint uses the Auth0 user principal and requires the
 `read:user-grants` scope minted after Heimdall's grant-reader team check. Do not add local
 pagination parameters unless the HTTP contract and fga-sync contract are changed together.
 

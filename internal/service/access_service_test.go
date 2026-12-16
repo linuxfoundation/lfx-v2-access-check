@@ -71,6 +71,75 @@ func TestJWTAuth_WithoutBearerPrefix(t *testing.T) {
 	}
 }
 
+func TestJWTAuth_Scopes(t *testing.T) {
+	tests := []struct {
+		name           string
+		claimsScope    string
+		requiredScopes []string
+		wantGoaError   string
+	}{
+		{
+			name:           "lookup grants rejects missing scope",
+			claimsScope:    "",
+			requiredScopes: []string{constants.LookupGrantsScope},
+			wantGoaError:   "Forbidden",
+		},
+		{
+			name:           "lookup grants rejects unrelated scope",
+			claimsScope:    "access:api",
+			requiredScopes: []string{constants.LookupGrantsScope},
+			wantGoaError:   "Forbidden",
+		},
+		{
+			name:           "lookup grants accepts required scope among multiple scopes",
+			claimsScope:    "access:api " + constants.LookupGrantsScope + " profile",
+			requiredScopes: []string{constants.LookupGrantsScope},
+		},
+		{
+			name:           "existing route accepts token without lookup grants scope",
+			claimsScope:    "access:api",
+			requiredScopes: nil,
+		},
+		{
+			name:           "existing route accepts token without scope claim",
+			claimsScope:    "",
+			requiredScopes: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			authRepo := &mocks.MockAuthRepository{
+				ValidateTokenFunc: func(_ context.Context, _ string) (*contracts.HeimdallClaims, error) {
+					return &contracts.HeimdallClaims{
+						Principal: "test-user",
+						Scope:     tt.claimsScope,
+					}, nil
+				},
+			}
+			svc := NewAccessService(authRepo, &mocks.MockAccessChecker{})
+			scheme := &security.JWTScheme{
+				Scopes:         []string{constants.LookupGrantsScope},
+				RequiredScopes: tt.requiredScopes,
+			}
+
+			ctx, err := svc.JWTAuth(context.Background(), "Bearer valid-token", scheme)
+			if tt.wantGoaError != "" {
+				if got := goaErrorName(t, err); got != tt.wantGoaError {
+					t.Errorf("expected Goa error name %q, got %q", tt.wantGoaError, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("JWTAuth failed: %v", err)
+			}
+			if _, ok := ctx.Value(constants.ClaimsContextKey).(*contracts.HeimdallClaims); !ok {
+				t.Fatal("Claims not found in context")
+			}
+		})
+	}
+}
+
 func TestJWTAuth_InvalidToken(t *testing.T) {
 	authRepo := &mocks.MockAuthRepository{
 		ValidateTokenFunc: func(_ context.Context, _ string) (*contracts.HeimdallClaims, error) {
