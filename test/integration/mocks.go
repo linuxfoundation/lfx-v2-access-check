@@ -32,6 +32,21 @@ func (m *MockAuthRepository) HealthCheck(_ context.Context) error {
 	return nil
 }
 
+// ConfigurableAuthRepository provides a configurable test implementation of AuthRepository.
+type ConfigurableAuthRepository struct {
+	ValidateTokenFunc func(ctx context.Context, token string) (*contracts.HeimdallClaims, error)
+}
+
+// ValidateToken delegates to the configured function.
+func (m *ConfigurableAuthRepository) ValidateToken(ctx context.Context, token string) (*contracts.HeimdallClaims, error) {
+	return m.ValidateTokenFunc(ctx, token)
+}
+
+// HealthCheck always returns healthy for the configurable mock.
+func (m *ConfigurableAuthRepository) HealthCheck(_ context.Context) error {
+	return nil
+}
+
 // MockMessagingRepository provides a test implementation of MessagingRepository
 type MockMessagingRepository struct{}
 

@@ -513,6 +513,198 @@ func TestMyGrants_EmptyPrincipal(t *testing.T) {
 	}
 }
 
+func TestLookupGrants_Success(t *testing.T) {
+	const username = "alice"
+	wantGrants := []string{
+		"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice",
+		"project:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice",
+	}
+	checker := &mocks.MockAccessChecker{
+		ReadTuplesFunc: func(_ context.Context, user, objectType string) ([]string, error) {
+			if user != username {
+				t.Errorf("unexpected LFID username: %s", user)
+			}
+			if objectType != "project" {
+				t.Errorf("unexpected object type: %s", objectType)
+			}
+			return wantGrants, nil
+		},
+	}
+	svc := NewAccessService(&mocks.MockAuthRepository{}, checker)
+
+	result, err := svc.LookupGrants(contextWithClaims("client-id@clients"), &accesssvc.LookupGrantsPayload{
+		BearerToken: "tok",
+		Version:     "1",
+		User:        username,
+		ObjectType:  "project",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(result.Grants) != 2 {
+		t.Errorf("expected 2 grants, got %d", len(result.Grants))
+	}
+}
+
+func TestLookupGrants_EmptyResults(t *testing.T) {
+	checker := &mocks.MockAccessChecker{
+		ReadTuplesFunc: func(_ context.Context, _ string, _ string) ([]string, error) {
+			return []string{}, nil
+		},
+	}
+	svc := NewAccessService(&mocks.MockAuthRepository{}, checker)
+
+	result, err := svc.LookupGrants(contextWithClaims("client-id@clients"), &accesssvc.LookupGrantsPayload{
+		BearerToken: "tok",
+		Version:     "1",
+		User:        "alice",
+		ObjectType:  "committee",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.Grants == nil {
+		t.Error("grants should not be nil")
+	}
+	if len(result.Grants) != 0 {
+		t.Errorf("expected 0 grants, got %d", len(result.Grants))
+	}
+}
+
+func TestLookupGrants_RequestValidation(t *testing.T) {
+	tests := []struct {
+		name            string
+		ctx             context.Context
+		payload         *accesssvc.LookupGrantsPayload
+		wantGoaError    string
+		wantClientCalls int
+	}{
+		{
+			name: "unsupported version",
+			ctx:  contextWithClaims("client-id@clients"),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "2",
+				User:       "alice",
+				ObjectType: "project",
+			},
+			wantGoaError: "BadRequest",
+		},
+		{
+			name: "missing claims",
+			ctx:  context.Background(),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "1",
+				User:       "alice",
+				ObjectType: "project",
+			},
+			wantGoaError: "Unauthorized",
+		},
+		{
+			name: "empty caller principal",
+			ctx:  contextWithClaims(""),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "1",
+				User:       "alice",
+				ObjectType: "project",
+			},
+			wantGoaError: "Unauthorized",
+		},
+		{
+			name: "user prefix rejected",
+			ctx:  contextWithClaims("client-id@clients"),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "1",
+				User:       "user:alice",
+				ObjectType: "project",
+			},
+			wantGoaError: "BadRequest",
+		},
+		{
+			name: "identity provider subject rejected",
+			ctx:  contextWithClaims("client-id@clients"),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "1",
+				User:       "auth0|alice",
+				ObjectType: "project",
+			},
+			wantGoaError: "BadRequest",
+		},
+		{
+			name: "whitespace rejected",
+			ctx:  contextWithClaims("client-id@clients"),
+			payload: &accesssvc.LookupGrantsPayload{
+				Version:    "1",
+				User:       "alice bob",
+				ObjectType: "project",
+			},
+			wantGoaError: "BadRequest",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clientCalls := 0
+			checker := &mocks.MockAccessChecker{
+				ReadTuplesFunc: func(_ context.Context, _ string, _ string) ([]string, error) {
+					clientCalls++
+					return nil, nil
+				},
+			}
+			svc := NewAccessService(&mocks.MockAuthRepository{}, checker)
+
+			_, err := svc.LookupGrants(tt.ctx, tt.payload)
+			if got := goaErrorName(t, err); got != tt.wantGoaError {
+				t.Errorf("expected Goa error name %q, got %q", tt.wantGoaError, got)
+			}
+			if clientCalls != tt.wantClientCalls {
+				t.Errorf("expected %d client calls, got %d", tt.wantClientCalls, clientCalls)
+			}
+		})
+	}
+}
+
+func TestLookupGrants_ErrorMapping(t *testing.T) {
+	natsErr := errors.New("NATS connection failed")
+
+	tests := []struct {
+		name        string
+		clientErr   error
+		wantGoaName string
+	}{
+		{
+			name:        "unexpected response maps to internal server error",
+			clientErr:   fmt.Errorf("wrap: %w", constants.ErrUnexpectedResponse),
+			wantGoaName: "InternalServerError",
+		},
+		{
+			name:        "NATS transport error maps to service unavailable",
+			clientErr:   natsErr,
+			wantGoaName: "ServiceUnavailable",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			checker := &mocks.MockAccessChecker{
+				ReadTuplesFunc: func(_ context.Context, _ string, _ string) ([]string, error) {
+					return nil, tt.clientErr
+				},
+			}
+			svc := NewAccessService(&mocks.MockAuthRepository{}, checker)
+
+			_, err := svc.LookupGrants(contextWithClaims("client-id@clients"), &accesssvc.LookupGrantsPayload{
+				BearerToken: "tok",
+				Version:     "1",
+				User:        "alice",
+				ObjectType:  "project",
+			})
+			if got := goaErrorName(t, err); got != tt.wantGoaName {
+				t.Errorf("expected Goa error name %q, got %q", tt.wantGoaName, got)
+			}
+		})
+	}
+}
+
 // ===== Goa error-mapping tests =====
 // These tests assert the *goa.ServiceError.Name field so that regressions in
 // the InternalServerError / ServiceUnavailable mapping cannot pass silently.
