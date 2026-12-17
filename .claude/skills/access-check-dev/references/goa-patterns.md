@@ -18,7 +18,7 @@ Repo-local Goa specifics. Generic Goa concepts and V2 service-class context live
 | --- | --- | --- |
 | `check-access` | `POST /access-check?v=1` | Bulk access check, body is `requests: []string` |
 | `my-grants` | `GET /my-grants?v=1&object_type=...` | Direct grants for the caller on an object type |
-| `lookup-grants` | `GET /lookup-grants/{user}?v=1&object_type=...` | Direct grants for a specified user; requires `read:user-grants` |
+| `lookup-grants` | `GET /lookup-grants/{user}?v=1&object_type=...` | Direct grants for a specified LFID username; requires `read:user-grants` |
 | `livez` | `GET /livez` | Liveness, plaintext OK |
 | `readyz` | `GET /readyz` | Readiness, plaintext OK, checks NATS and JWKS |
 | `Files(...)` | `GET /_access-check/openapi*` | Self-served OpenAPI specs |

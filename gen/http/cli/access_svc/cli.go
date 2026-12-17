@@ -56,7 +56,7 @@ func ParseEndpoint(
 		accessSvcMyGrantsBearerTokenFlag = accessSvcMyGrantsFlags.String("bearer-token", "REQUIRED", "")
 
 		accessSvcLookupGrantsFlags           = flag.NewFlagSet("lookup-grants", flag.ExitOnError)
-		accessSvcLookupGrantsUserFlag        = accessSvcLookupGrantsFlags.String("user", "REQUIRED", "User principal to query grants for")
+		accessSvcLookupGrantsUserFlag        = accessSvcLookupGrantsFlags.String("user", "REQUIRED", "LFID username to query grants for")
 		accessSvcLookupGrantsVersionFlag     = accessSvcLookupGrantsFlags.String("version", "REQUIRED", "")
 		accessSvcLookupGrantsObjectTypeFlag  = accessSvcLookupGrantsFlags.String("object-type", "REQUIRED", "")
 		accessSvcLookupGrantsBearerTokenFlag = accessSvcLookupGrantsFlags.String("bearer-token", "REQUIRED", "")
@@ -177,7 +177,7 @@ func accessSvcUsage() {
 	fmt.Fprintln(os.Stderr, "COMMAND:")
 	fmt.Fprintln(os.Stderr, `    check-access: Check access permissions for resource-action pairs`)
 	fmt.Fprintln(os.Stderr, `    my-grants: Get the caller's direct access grants for a given object type`)
-	fmt.Fprintln(os.Stderr, `    lookup-grants: Get direct access grants for a specified user`)
+	fmt.Fprintln(os.Stderr, `    lookup-grants: Get direct access grants for a specified LFID username`)
 	fmt.Fprintln(os.Stderr, `    readyz: Check if service is ready`)
 	fmt.Fprintln(os.Stderr, `    livez: Check if service is alive`)
 	fmt.Fprintln(os.Stderr)
@@ -239,17 +239,17 @@ func accessSvcLookupGrantsUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get direct access grants for a specified user`)
+	fmt.Fprintln(os.Stderr, `Get direct access grants for a specified LFID username`)
 
 	// Flags list
-	fmt.Fprintln(os.Stderr, `    -user STRING: User principal to query grants for`)
+	fmt.Fprintln(os.Stderr, `    -user STRING: LFID username to query grants for`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -object-type STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "access-svc lookup-grants --user \"auth0|alice\" --version \"1\" --object-type \"project\" --bearer-token \"Velit est minus doloribus rerum inventore.\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "access-svc lookup-grants --user \"alice\" --version \"1\" --object-type \"project\" --bearer-token \"Velit est minus doloribus rerum inventore.\"")
 }
 
 func accessSvcReadyzUsage() {

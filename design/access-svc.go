@@ -44,8 +44,8 @@ var _ = Service("access-svc", func() {
 		Result(func() {
 			Attribute("results", ArrayOf(String), "Access check results — each entry is 'object#relation@user\\ttrue' or 'object#relation@user\\tfalse'", func() {
 				Example([]string{
-					constants.ExampleProjectAction + "@user:auth0|alice\ttrue",
-					constants.ExampleCommitteeAction + "@user:auth0|alice\tfalse",
+					constants.ExampleProjectAction + "@user:alice\ttrue",
+					constants.ExampleCommitteeAction + "@user:alice\tfalse",
 				})
 			})
 			Required("results")
@@ -90,7 +90,7 @@ var _ = Service("access-svc", func() {
 
 		Result(func() {
 			Attribute("grants", ArrayOf(String), "Direct access grants as tuple-strings", func() {
-				Example([]string{"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice"})
+				Example([]string{"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice"})
 			})
 			Required("grants")
 		})
@@ -117,7 +117,7 @@ var _ = Service("access-svc", func() {
 	})
 
 	Method("lookup-grants", func() {
-		Description("Get direct access grants for a specified user")
+		Description("Get direct access grants for a specified LFID username")
 		Security(JWTAuth, func() {
 			Scope(constants.LookupGrantsScope)
 		})
@@ -128,10 +128,10 @@ var _ = Service("access-svc", func() {
 				Enum("1")
 				Example("1")
 			})
-			Attribute("user", String, "User principal to query grants for", func() {
+			Attribute("user", String, "LFID username to query grants for", func() {
 				MinLength(1)
 				MaxLength(507)
-				Example("auth0|alice")
+				Example("alice")
 			})
 			Attribute("object_type", String, "Object type to query grants for", func() {
 				Pattern(constants.ObjectTypePattern)
@@ -142,7 +142,7 @@ var _ = Service("access-svc", func() {
 
 		Result(func() {
 			Attribute("grants", ArrayOf(String), "Direct access grants as tuple-strings", func() {
-				Example([]string{"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice"})
+				Example([]string{"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice"})
 			})
 			Required("grants")
 		})

@@ -68,7 +68,7 @@ paths:
                 - access-svc
             summary: lookup-grants access-svc
             description: |-
-                Get direct access grants for a specified user
+                Get direct access grants for a specified LFID username
 
                 **Required security scopes for jwt**:
                   * `read:user-grants`
@@ -83,7 +83,7 @@ paths:
                     - "1"
                 - name: user
                   in: path
-                  description: User principal to query grants for
+                  description: LFID username to query grants for
                   required: true
                   type: string
                   maxLength: 507
@@ -291,12 +291,12 @@ definitions:
                     example: Voluptas quos eius eaque.
                 description: Access check results — each entry is 'object#relation@user\ttrue' or 'object#relation@user\tfalse'
                 example:
-                    - "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue"
-                    - "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice\tfalse"
+                    - "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue"
+                    - "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice\tfalse"
         example:
             results:
-                - "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue"
-                - "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice\tfalse"
+                - "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue"
+                - "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice\tfalse"
         required:
             - results
     AccessSvcCheckAccessServiceUnavailableResponseBody:
@@ -525,10 +525,10 @@ definitions:
                     example: Quis qui quo sed.
                 description: Direct access grants as tuple-strings
                 example:
-                    - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice
+                    - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice
         example:
             grants:
-                - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice
+                - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice
         required:
             - grants
     AccessSvcLookupGrantsServiceUnavailableResponseBody:
@@ -714,10 +714,10 @@ definitions:
                     example: Consequatur ut sint eos consequatur est commodi.
                 description: Direct access grants as tuple-strings
                 example:
-                    - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice
+                    - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice
         example:
             grants:
-                - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:auth0|alice
+                - project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#member@user:alice
         required:
             - grants
     AccessSvcMyGrantsServiceUnavailableResponseBody:

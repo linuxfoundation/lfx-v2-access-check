@@ -156,7 +156,7 @@ func TestJWTAuth_InvalidToken(t *testing.T) {
 }
 
 func TestCheckAccess_Success(t *testing.T) {
-	const wantResult = "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue"
+	const wantResult = "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue"
 	checker := &mocks.MockAccessChecker{
 		CheckAccessFunc: func(_ context.Context, principal string, resources []string) ([]string, error) {
 			if principal != "test-user" {
@@ -411,10 +411,10 @@ func TestLivez(t *testing.T) {
 }
 
 func TestMyGrants_Success(t *testing.T) {
-	const principal = "auth0|testuser"
+	const principal = "testuser"
 	wantGrants := []string{
-		"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|testuser",
-		"project:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|testuser",
+		"project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:testuser",
+		"project:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:testuser",
 	}
 	checker := &mocks.MockAccessChecker{
 		ReadTuplesFunc: func(_ context.Context, p string, objectType string) ([]string, error) {
@@ -450,7 +450,7 @@ func TestMyGrants_EmptyResults(t *testing.T) {
 	}
 	svc := NewAccessService(&mocks.MockAuthRepository{}, checker)
 
-	result, err := svc.MyGrants(contextWithClaims("auth0|user"), &accesssvc.MyGrantsPayload{
+	result, err := svc.MyGrants(contextWithClaims("testuser"), &accesssvc.MyGrantsPayload{
 		BearerToken: "tok",
 		Version:     "1",
 		ObjectType:  "committee",
@@ -469,7 +469,7 @@ func TestMyGrants_EmptyResults(t *testing.T) {
 func TestMyGrants_UnsupportedVersion(t *testing.T) {
 	svc := NewAccessService(&mocks.MockAuthRepository{}, &mocks.MockAccessChecker{})
 
-	_, err := svc.MyGrants(contextWithClaims("auth0|user"), &accesssvc.MyGrantsPayload{
+	_, err := svc.MyGrants(contextWithClaims("testuser"), &accesssvc.MyGrantsPayload{
 		BearerToken: "tok",
 		Version:     "2",
 		ObjectType:  "project",

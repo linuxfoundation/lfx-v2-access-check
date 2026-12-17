@@ -55,7 +55,7 @@ func TestMyGrantsEndpoint(t *testing.T) {
 			name:           "Valid request returns grants",
 			url:            "/my-grants?v=1&object_type=project",
 			authHeader:     "Bearer valid-token",
-			natsResponse:   []byte(`{"results":["project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice","project:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice"]}`),
+			natsResponse:   []byte(`{"results":["project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:test-user","project:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:test-user"]}`),
 			expectedStatus: http.StatusOK,
 			validateBody: func(t *testing.T, body []byte) {
 				var resp map[string]interface{}
@@ -166,7 +166,7 @@ func TestMyGrantsEndpoint(t *testing.T) {
 			name:           "Valid object_type with digit inside a segment",
 			url:            "/my-grants?v=1&object_type=b2b_org",
 			authHeader:     "Bearer valid-token",
-			natsResponse:   []byte(`{"results":["b2b_org:c4d83f29-5e6a-4b7c-9d0e-23456789abcd#writer@user:auth0|alice"]}`),
+			natsResponse:   []byte(`{"results":["b2b_org:c4d83f29-5e6a-4b7c-9d0e-23456789abcd#writer@user:test-user"]}`),
 			expectedStatus: http.StatusOK,
 			validateBody: func(t *testing.T, body []byte) {
 				var resp struct {
@@ -178,7 +178,7 @@ func TestMyGrantsEndpoint(t *testing.T) {
 				if len(resp.Grants) != 1 {
 					t.Fatalf("expected 1 grant, got %d", len(resp.Grants))
 				}
-				want := "b2b_org:c4d83f29-5e6a-4b7c-9d0e-23456789abcd#writer@user:auth0|alice"
+				want := "b2b_org:c4d83f29-5e6a-4b7c-9d0e-23456789abcd#writer@user:test-user"
 				if resp.Grants[0] != want {
 					t.Errorf("expected grant %q, got %q", want, resp.Grants[0])
 				}

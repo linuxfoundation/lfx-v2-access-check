@@ -20,7 +20,7 @@ type Service interface {
 	CheckAccess(context.Context, *CheckAccessPayload) (res *CheckAccessResult, err error)
 	// Get the caller's direct access grants for a given object type
 	MyGrants(context.Context, *MyGrantsPayload) (res *MyGrantsResult, err error)
-	// Get direct access grants for a specified user
+	// Get direct access grants for a specified LFID username
 	LookupGrants(context.Context, *LookupGrantsPayload) (res *LookupGrantsResult, err error)
 	// Check if service is ready
 	Readyz(context.Context) (res []byte, err error)
@@ -76,7 +76,7 @@ type LookupGrantsPayload struct {
 	BearerToken string
 	// API version
 	Version string
-	// User principal to query grants for
+	// LFID username to query grants for
 	User string
 	// Object type to query grants for
 	ObjectType string

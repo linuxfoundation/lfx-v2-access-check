@@ -48,8 +48,8 @@ entry. Empty entries are skipped.
 ```json
 {
   "results": [
-    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue",
-    "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice\tfalse"
+    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue",
+    "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice\tfalse"
   ]
 }
 ```
@@ -81,7 +81,7 @@ or digits (for example `project`, `b2b_org`, `v1_meeting`).
 ```json
 {
   "grants": [
-    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:auth0|alice"
+    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:alice"
   ]
 }
 ```
@@ -89,15 +89,16 @@ or digits (for example `project`, `b2b_org`, `v1_meeting`).
 ### `GET /lookup-grants/{user}`
 
 ```http
-GET /lookup-grants/auth0%7Calice?v=1&object_type=project
+GET /lookup-grants/alice?v=1&object_type=project
 Authorization: Bearer <M2M_ACCESS_TOKEN>
 ```
 
-Returns direct OpenFGA tuples for the specified user and object type. It uses the
-same `lfx.access_check.read_tuples` request as `/my-grants`, with the path
-principal converted to `user:{user}` in the NATS payload. The `user:` prefix must
-not be supplied by the caller. Direct grants only are returned; inherited access
-from parent resources is not expanded.
+Returns direct OpenFGA tuples for the specified LFID username and object type.
+It uses the same `lfx.access_check.read_tuples` request as `/my-grants`, with the
+path username converted to `user:{username}` in the NATS payload. The `user:`
+prefix and Auth0 subject formats such as `auth0|alice` must not be supplied by
+the caller. Direct grants only are returned; inherited access from parent
+resources is not expanded.
 
 This endpoint is restricted at the gateway. Heimdall authorizes the original
 M2M token's client identity as a `member` of
@@ -108,7 +109,7 @@ scope with 403.
 ```json
 {
   "grants": [
-    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:auth0|alice"
+    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:alice"
   ]
 }
 ```

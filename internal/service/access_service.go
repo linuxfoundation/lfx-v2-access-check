@@ -249,6 +249,9 @@ func (s *AccessService) LookupGrants(ctx context.Context, p *accesssvc.LookupGra
 	if strings.ContainsAny(p.User, openfgaWhitespace) {
 		return nil, accesssvc.MakeBadRequest(errors.New("user must not contain whitespace"))
 	}
+	if strings.Contains(p.User, "|") {
+		return nil, accesssvc.MakeBadRequest(errors.New("user must be an LFID username, not an identity provider subject"))
+	}
 
 	grants, err := s.client.ReadTuples(ctx, p.User, p.ObjectType)
 	if err != nil {
