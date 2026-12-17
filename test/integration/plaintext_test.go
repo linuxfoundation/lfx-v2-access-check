@@ -48,7 +48,7 @@ func TestPlainTextFormatIntegration(t *testing.T) {
 
 	t.Run("plain text response format", func(t *testing.T) {
 		// Test response parsing — NATS returns newline-separated tuple-string results.
-		natsResponse := "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue\ncommittee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice\tfalse\nproject:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:auth0|alice\ttrue"
+		natsResponse := "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue\ncommittee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice\tfalse\nproject:a27394a3-7a6c-4d0f-9e0f-692d8753924f#writer@user:alice\ttrue"
 
 		// Parse as the service would
 		results := strings.Split(natsResponse, "\n")

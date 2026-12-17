@@ -29,6 +29,9 @@ spec:
         - path:
             type: Exact
             value: /my-grants
+        - path:
+            type: PathPrefix
+            value: /lookup-grants/
       {{- if .Values.heimdall.enabled }}
       filters:
         - type: ExtensionRef

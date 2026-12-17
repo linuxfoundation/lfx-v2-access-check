@@ -1,0 +1,6 @@
+# Copyright The Linux Foundation and each contributor to LFX.
+# SPDX-License-Identifier: MIT
+
+{{- if and .Values.heimdall.enabled (not .Values.app.grantReadersTeamName) }}
+{{- fail "app.grantReadersTeamName is required when heimdall.enabled is true" }}
+{{- end }}

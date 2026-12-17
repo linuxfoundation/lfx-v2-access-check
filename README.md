@@ -170,8 +170,8 @@ Content-Type: application/json
 ```json
 {
   "results": [
-    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:auth0|alice\ttrue",
-    "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:auth0|alice\tfalse"
+    "project:a27394a3-7a6c-4d0f-9e0f-692d8753924f#auditor@user:alice\ttrue",
+    "committee:b3c72e18-1a2b-4c3d-8e9f-123456789abc#writer@user:alice\tfalse"
   ]
 }
 ```
@@ -188,6 +188,18 @@ Authorization: Bearer <JWT_TOKEN>
 Returns direct grants for the caller by object type, via fga-sync's
 `lfx.access_check.read_tuples` request/reply contract. It does not expand
 inherited access from parent resources.
+
+### Lookup Grants
+
+```
+GET /lookup-grants/alice?v=1&object_type=project
+Authorization: Bearer <M2M_ACCESS_TOKEN>
+```
+
+Returns direct grants for the specified LFID username. Heimdall authorizes the caller
+through membership in the configured grant-reader team, then mints the
+`read:user-grants` scope that the service enforces. This endpoint is intended
+only for explicitly authorized M2M clients and does not expand inherited access.
 
 ### Health Endpoints
 

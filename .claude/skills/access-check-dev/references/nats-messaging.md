@@ -12,7 +12,7 @@ Both constants live in `pkg/constants/messaging.go`. New subjects added here mus
 | Constant | Subject | Pattern | Used by |
 | --- | --- | --- | --- |
 | `AccessCheckSubject` | `lfx.access_check.request` | request/reply | `check-access` handler |
-| `ReadTuplesSubject` | `lfx.access_check.read_tuples` | request/reply | `my-grants` handler |
+| `ReadTuplesSubject` | `lfx.access_check.read_tuples` | request/reply | `my-grants` and `lookup-grants` handlers |
 
 This service is not a publisher of anything else and is not a subscriber. It owns no JetStream KV bucket.
 
