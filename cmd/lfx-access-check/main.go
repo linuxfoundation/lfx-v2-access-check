@@ -78,7 +78,7 @@ func run() int {
 	}()
 
 	slog.InfoContext(ctx, "Starting LFX Access Check Service",
-		"host", cfg.Host,
+		"bind_host", cfg.Host,
 		"port", cfg.Port,
 	)
 
