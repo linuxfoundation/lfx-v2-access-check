@@ -45,7 +45,7 @@ func StartServer(ctx context.Context, cfg *config.Config) error {
 	}
 
 	// 4. Start HTTP server with all functionality embedded
-	slog.Info("Starting access check server", "host", cfg.Host, "port", cfg.Port)
+	slog.Info("Starting access check server", "bind_host", cfg.Host, "port", cfg.Port)
 	return handleHTTPServer(ctx, cfg, endpoints, cont)
 }
 
